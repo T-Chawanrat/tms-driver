@@ -24,13 +24,26 @@ export default function PickupClose() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadedCount, setLoadedCount] = useState(0);
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!id) return;
-    void AxiosInstance.get(`/driver/pickups/trucks/${id}`)
-      .then(({ data }) => setTruck(data?.data || data))
-      .catch(() => setError("โหลดข้อมูลใบรถเข้ารับไม่สำเร็จ"));
+    let active = true;
+    setLoading(true);
+    void Promise.all([
+      AxiosInstance.get(`/driver/pickups/trucks/${id}`),
+      AxiosInstance.get(`/driver/pickups/trucks/${id}/products`),
+    ])
+      .then(([truckResponse, productsResponse]) => {
+        if (!active) return;
+        setTruck(truckResponse.data?.data || null);
+        setLoadedCount(Array.isArray(productsResponse.data?.loaded) ? productsResponse.data.loaded.length : 0);
+      })
+      .catch(() => { if (active) setError("โหลดข้อมูลใบรถเข้ารับไม่สำเร็จ"); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, [id]);
 
   useEffect(
@@ -152,13 +165,13 @@ export default function PickupClose() {
       )}
       <div className="flex gap-2 rounded-2xl bg-blue-50 p-3.5 text-[15px] font-medium leading-5 text-blue-800">
         <CheckCircle2 size={19} />
-        <span>ตรวจสอบรูปและรายการสินค้าให้ครบก่อนปิดบรรทุกสินค้าเข้ารับ</span>
+        <span>{loading ? "กำลังโหลดรายการสินค้า..." : `ขึ้นรถแล้ว ${loadedCount} SN`}</span>
       </div>
       {error ? <p className="rounded-xl bg-red-50 p-3 text-[15px] font-medium text-red-700">{error}</p> : null}
       <button
-        className="h-12 rounded-xl bg-gradient-to-br from-blue-700 to-blue-600 text-[15px] font-bold text-white shadow-lg shadow-blue-600/20 disabled:bg-slate-300 disabled:shadow-none"
+        className="h-12 rounded-xl bg-gradient-to-br from-blue-700 to-blue-600 text-[15px] font-bold text-white shadow-lg shadow-blue-600/20 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
         type="button"
-        disabled={!imageFile || saving}
+        disabled={!imageFile || saving || loading || !truck || loadedCount === 0}
         onClick={() => setConfirmOpen(true)}
       >
         {saving ? "กำลังบันทึก..." : "ปิดบรรทุกสินค้าเข้ารับ"}

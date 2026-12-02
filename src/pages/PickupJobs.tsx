@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { MapPin, Package, Route, Warehouse } from "lucide-react";
 import { useDriverAuth } from "../context/AuthContext";
 import AxiosInstance from "../services/http";
@@ -9,14 +9,15 @@ type PickupRoute = { route_id: number | null; route_code: string | null; route_n
 type StopRow = {
   source_type: string | null;
   receive_id: number | null;
-  receive_code: string | null;
+  pickup_type: "CUSTOMER" | "SHIPPER" | null;
+  pickup_id: number | null;
   pickup_name: string | null;
   pickup_address: string | null;
   pickup_phone: string | null;
   subdistrict_name: string | null;
   district_name: string | null;
   province_name: string | null;
-  serial_id: number;
+  serial_id: string;
   serial_no: string;
 };
 
@@ -24,9 +25,9 @@ function PickupStops({ routeId, onAccepted }: { routeId: string; onAccepted: () 
   const [rows, setRows] = useState<StopRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [selectedBills, setSelectedBills] = useState<Set<string>>(new Set());
+  const navigate = useNavigate();
   const [activeStop, setActiveStop] = useState<string | null>(null);
-  const [options, setOptions] = useState<{ driver_type: string; vehicles: { id: number; license_plate: string; license_plate_province?: string }[]; contractor_vehicle?: { license_plate: string } | null } | null>(null);
+  const [options, setOptions] = useState<{ driver_type: string; vehicles: { id: number; license_plate: string; license_plate_province?: string }[] } | null>(null);
   const [vehicleId, setVehicleId] = useState("");
   const [saving, setSaving] = useState(false);
   const [refresh, setRefresh] = useState(0);
@@ -49,21 +50,23 @@ function PickupStops({ routeId, onAccepted }: { routeId: string; onAccepted: () 
       active = false;
     };
   }, [routeId, refresh]);
-  const stops = new Map<string, { name: string; address: string; phone: string; bills: Map<string, { code: string; serials: Set<string> }> }>();
+  const stops = new Map<string, { pickupType: "CUSTOMER" | "SHIPPER" | null; pickupId: number | null; name: string; address: string; phone: string; serials: Map<string, string> }>();
   for (const row of rows) {
     const address = [row.pickup_address, row.subdistrict_name, row.district_name, row.province_name].filter(Boolean).join(" ");
-    const billKey = `${row.source_type ?? "unknown"}-${row.receive_id ?? row.serial_id}`;
-    const key = row.pickup_name && address ? JSON.stringify([row.pickup_name, address, row.pickup_phone]) : `unknown-${billKey}`;
+    const key = row.pickup_type && row.pickup_id != null
+      ? `${row.pickup_type}-${row.pickup_id}`
+      : `unknown-${row.source_type ?? "unknown"}-${row.receive_id ?? row.serial_id}`;
     if (!stops.has(key))
       stops.set(key, {
+        pickupType: row.pickup_type,
+        pickupId: row.pickup_id,
         name: row.pickup_name || "ไม่พบชื่อจุดรับ",
         address: address || "ไม่พบที่อยู่ กรุณาติดต่อคลัง",
         phone: row.pickup_phone || "",
-        bills: new Map(),
+        serials: new Map(),
       });
     const stop = stops.get(key)!;
-    if (!stop.bills.has(billKey)) stop.bills.set(billKey, { code: row.receive_code || "ไม่พบเลขที่บิล", serials: new Set() });
-    stop.bills.get(billKey)!.serials.add(row.serial_no);
+    if (row.serial_no && row.serial_id) stop.serials.set(row.serial_no, row.serial_id);
   }
   if (loading) return <p className="text-center text-sm text-slate-500">กำลังโหลดจุดรับ...</p>;
   if (error)
@@ -73,33 +76,25 @@ function PickupStops({ routeId, onAccepted }: { routeId: string; onAccepted: () 
       </p>
     );
   if (!stops.size) return <p className="rounded-xl bg-slate-50 p-4 text-center text-sm text-slate-500">ไม่พบจุดรับในสายนี้</p>;
-  const openAccept = async (key: string) => {
-    try {
-      setError("");
-      setSaving(true);
-      const { data } = await AxiosInstance.get("/driver/pickups/options");
-      if (data.data?.driver_type === "CONTRACTOR") {
-        await accept(key, null);
-        return;
-      }
-      setOptions(data.data);
-      setVehicleId("");
-      setActiveStop(key);
-    } catch { setError("ไม่สามารถโหลดข้อมูลรถได้"); }
-    finally { setSaving(false); }
-  };
   const accept = async (stopKey: string, chosenVehicle: string | null) => {
     const stop = stops.get(stopKey);
     if (!stop) return;
-    const bills = Array.from(stop.bills.keys()).filter((key) => selectedBills.has(key)).map((key) => {
-      const [source_type, receiveId] = key.split("-");
-      return { source_type, receive_id: Number(receiveId) };
-    });
+    if (!stop.pickupType || !stop.pickupId) return;
     try {
       setSaving(true);
-      await AxiosInstance.post("/driver/pickups/accept", { route_id: routeId, vehicle_id: chosenVehicle ? Number(chosenVehicle) : null, bills });
-      setActiveStop(null); setSelectedBills(new Set()); setRefresh((value) => value + 1); onAccepted();
+      const { data } = await AxiosInstance.post("/driver/pickups/accept", { route_id: routeId, vehicle_id: chosenVehicle ? Number(chosenVehicle) : null, pickup_type: stop.pickupType, pickup_id: stop.pickupId });
+      setActiveStop(null); setRefresh((value) => value + 1); onAccepted();
+      navigate(`/pickup-trucks/${data.data.truck_load_id}`);
     } catch (exception: any) { alert(exception.response?.data?.message || "ไม่สามารถรับงานได้"); }
+    finally { setSaving(false); }
+  };
+  const openAccept = async (key: string) => {
+    try {
+      setError(""); setSaving(true);
+      const { data } = await AxiosInstance.get("/driver/pickups/options");
+      if (data.data?.driver_type === "CONTRACTOR") { await accept(key, null); return; }
+      setOptions(data.data); setVehicleId(""); setActiveStop(key);
+    } catch { setError("ไม่สามารถโหลดข้อมูลรถได้"); }
     finally { setSaving(false); }
   };
   return (
@@ -120,27 +115,14 @@ function PickupStops({ routeId, onAccepted }: { routeId: string; onAccepted: () 
                 </a>
               )}
             </div>
-            <button type="button" onClick={() => void openAccept(key)} disabled={saving || !Array.from(stop.bills.keys()).some((billKey) => selectedBills.has(billKey))} className="shrink-0 rounded-lg bg-blue-600 px-3 py-2 text-sm font-bold text-white disabled:bg-blue-50 disabled:text-blue-300">รับงาน</button>
+            <button type="button" onClick={() => void openAccept(key)} disabled={saving || !stop.pickupType || !stop.pickupId} className="shrink-0 rounded-lg bg-blue-600 px-3 py-2 text-sm font-bold text-white disabled:bg-blue-50 disabled:text-blue-300">รับงาน</button>
           </div>
           <div className="mt-4 space-y-2 border-t border-slate-100 pt-3">
-            {Array.from(stop.bills.entries()).map(([billKey, bill]) => (
-              <div key={billKey} className="flex items-start gap-3 rounded-xl bg-slate-50 px-3 py-2">
-                <input type="checkbox" aria-label={`เลือก ${bill.code}`} checked={selectedBills.has(billKey)} onChange={(event) => { const checked = event.target.checked; setSelectedBills((current) => { const next = new Set(current); if (checked) next.add(billKey); else next.delete(billKey); return next; }); }} className="mt-0.5 h-4 w-4 shrink-0 accent-blue-600" />
-                <details className="min-w-0 flex-1">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm">
-                  <span className="font-semibold text-slate-800">{bill.code}</span>
-                  <span className="whitespace-nowrap font-bold text-blue-700">{bill.serials.size} กล่อง ▾</span>
-                </summary>
-                <div className="mt-2 space-y-1 border-t border-slate-200 pt-2">
-                  {Array.from(bill.serials).map((serial) => (
-                    <p key={serial} className="break-all text-sm text-slate-600">
-                      {serial}
-                    </p>
-                  ))}
-                </div>
-                </details>
-              </div>
+            <div className="max-h-56 space-y-2 overflow-y-auto overscroll-contain">
+            {Array.from(stop.serials.keys()).map((serial) => (
+              <div key={serial} className="rounded-xl bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-800 break-all">{serial}</div>
             ))}
+            </div>
           </div>
         </article>
       ))}
@@ -158,6 +140,7 @@ export default function PickupJobs() {
   const [error, setError] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
   const [refreshRoutes, setRefreshRoutes] = useState(0);
+
   useEffect(() => {
     let current = true;
     AxiosInstance.get<{ routes: PickupRoute[] }>("/driver/pickups/products")
