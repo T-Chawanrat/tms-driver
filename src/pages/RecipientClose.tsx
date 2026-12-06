@@ -28,6 +28,7 @@ export default function RecipientClose() {
         receiveCode: bill.receiveCode,
         receiveBusinessId: bill.receiveBusinessId,
         receiveWalkinId: bill.receiveWalkinId,
+        hasDocumentReturn: bill.hasDocumentReturn,
         remarks: bill.remarks ?? [],
         media: bill.media ?? { proof: [], signatures: [] },
         serials: bill.serials.map((serial) => ({ key: JSON.stringify([serial.id, serial.serialNo]), serialNo: serial.serialNo, completed: serial.completed })),
@@ -259,6 +260,11 @@ export default function RecipientClose() {
                   {availableSerials.length > 0 && selectedCount === availableSerials.length ? "ไม่เลือกทั้งหมด" : "เลือกทั้งหมด"}
                 </button>
               </div>
+              {bill.hasDocumentReturn && (
+                <div className="mt-3 rounded-xl border border-orange-300 bg-orange-50 p-3 text-base font-semibold text-orange-800">
+                  บิลนี้มีเอกสารรับกลับ กรุณารับเอกสารจากลูกค้า
+                </div>
+              )}
               {bill.remarks.length ? (
                 <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-base font-semibold leading-6 text-amber-800">
                   <span className="whitespace-pre-line break-words">{bill.remarks.join("\n")}</span>
