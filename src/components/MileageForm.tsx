@@ -7,8 +7,9 @@ import { getCurrentLocation } from "../utils/location";
 import CameraCaptureModal from "./camera/CameraCaptureModal";
 import ConfirmModal from "./ConfirmModal";
 import SearchableSelect from "./SearchableSelect";
+import MileageOcr from "./MileageOcr";
 
-type Photo = { file: File; url: string };
+type Photo = { file: File; url: string; source: "camera" | "upload" };
 type Vehicle = { id: number; license_plate: string | null; license_plate_province: string | null };
 export type MileageProps = {
   mileage: { id: number; license_plate: string | null; license_plate_province: string | null } | null;
@@ -35,6 +36,11 @@ export default function MileageForm({ mode, mileage: currentMileage, loading, lo
   const [confirmOpen, setConfirmOpen] = useState(false);
   const photoUrls = useRef(new Set<string>());
   const [cameraOpen, setCameraOpen] = useState(false);
+  const [ocrPhotoUrl, setOcrPhotoUrl] = useState("");
+  const [ocrRegion, setOcrRegion] = useState<File | null>(null);
+  const [ocrFromUpload, setOcrFromUpload] = useState(false);
+  const [selectMileageRegion, setSelectMileageRegion] = useState(false);
+  const [ocrPhotoToReplace, setOcrPhotoToReplace] = useState("");
   const maxPhotos = mode === "open" ? 2 : 5;
   const isOpen = Boolean(currentMileage);
   const name = [driver?.first_name, driver?.last_name].filter(Boolean).join(" ") || driver?.username || "พนักงานขับรถ";
@@ -57,22 +63,27 @@ export default function MileageForm({ mode, mileage: currentMileage, loading, lo
     return () => { active = false; };
   }, []);
 
-  const addFiles = (files: File[]) => {
+  const addFiles = (files: File[], source: Photo["source"], region: File | null = null) => {
     if (files.some((file) => !file.type.startsWith("image/"))) return setError("กรุณาเลือกรูปภาพเท่านั้น");
     if (photos.length + files.length > maxPhotos) return setError(`เพิ่มรูปได้ไม่เกิน ${maxPhotos} รูป`);
     setError("");
     const additions = files.map((file) => {
       const url = URL.createObjectURL(file);
       photoUrls.current.add(url);
-      return { file, url };
+      return { file, url, source };
     });
     setPhotos((current) => [...current, ...additions]);
+    if (additions.length && photos.length === 0) {
+      setOcrRegion(region);
+      setOcrFromUpload(source === "upload");
+      setOcrPhotoUrl(additions[0].url);
+    }
   };
 
   const addPhotos = (event: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files || []);
     event.target.value = "";
-    addFiles(files);
+    addFiles(files, "upload");
   };
 
   const getLocation = async () => {
@@ -163,7 +174,7 @@ export default function MileageForm({ mode, mileage: currentMileage, loading, lo
           <label className={`flex w-20 shrink-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl bg-gradient-to-br from-blue-700 to-blue-600 px-2 text-sm font-bold text-white shadow-sm ${photos.length >= maxPhotos ? "opacity-50" : ""}`}><ImagePlus size={18} />อัปโหลด<input type="file" accept="image/*" multiple disabled={photos.length >= maxPhotos} onChange={addPhotos} className="hidden" /></label>
         </div>
         {error && <p role="alert" className="mt-2 text-sm font-semibold text-red-600">{error}</p>}
-        <div className="mt-3 grid grid-cols-3 gap-2">{photos.map((photo) => <div key={photo.url} className="relative aspect-square"><img src={photo.url} alt="รูปไมล์" className="h-full w-full rounded-xl object-cover" /><button type="button" onClick={() => { URL.revokeObjectURL(photo.url); photoUrls.current.delete(photo.url); setPhotos((current) => current.filter((item) => item.url !== photo.url)); }} aria-label="ลบรูป" className="absolute right-1 top-1 grid h-8 w-8 place-items-center rounded-full bg-slate-900/70 text-white"><X size={18} /></button></div>)}</div>
+        <div className="mt-3 grid grid-cols-3 gap-2">{photos.map((photo) => <div key={photo.url} className="relative aspect-square"><img src={photo.url} alt="รูปไมล์" className="h-full w-full rounded-xl object-cover" /><button type="button" onClick={() => { URL.revokeObjectURL(photo.url); photoUrls.current.delete(photo.url); setPhotos((current) => current.filter((item) => item.url !== photo.url)); }} aria-label="ลบรูป" className="absolute right-1 top-1 grid h-8 w-8 place-items-center rounded-full bg-slate-900/70 text-white"><X size={18} /></button><button type="button" onClick={() => { setOcrRegion(null); setOcrFromUpload(photo.source === "upload"); setOcrPhotoUrl(photo.url); }} className="absolute bottom-1 left-1 right-1 rounded-lg bg-slate-900/75 px-1 py-1.5 text-xs font-bold text-white">อ่านเลขไมล์</button></div>)}</div>
       </div>
       {loadError && <div className="text-sm text-red-600">{loadError} <button type="button" className="font-bold underline" onClick={() => void refresh()}>ลองอีกครั้ง</button></div>}
       <button type="button" onClick={() => setConfirmOpen(true)} disabled={!photos.length || (mode === "open" && !vehicleId) || loading || saving || Boolean(loadError) || (mode === "open" ? isOpen : !isOpen)} className="min-h-12 rounded-2xl bg-blue-600 px-4 text-base font-bold text-white disabled:bg-slate-300">{saving ? "กำลังบันทึก..." : mode === "open" ? "ยืนยันเปิดไมล์" : "ยืนยันปิดไมล์"}</button>
@@ -181,9 +192,28 @@ export default function MileageForm({ mode, mileage: currentMileage, loading, lo
         open={cameraOpen}
         title={mode === "open" ? "ถ่ายรูปเปิดไมล์" : "ถ่ายรูปปิดไมล์"}
         fileName={`mileage-${Date.now()}.jpg`}
-        onClose={() => setCameraOpen(false)}
-        onCapture={(file) => addFiles([file])}
+        guide={selectMileageRegion ? "ลากกรอบครอบเลขไมล์สะสมบนหน้ากล้อง แล้วกดถ่ายรูป" : undefined}
+        hideCaptureHint
+        guideFrame={!selectMileageRegion}
+        selectRegion={selectMileageRegion}
+        onClose={() => { setCameraOpen(false); setSelectMileageRegion(false); }}
+        onCapture={(file) => addFiles([file], "camera")}
+        onCaptureRegion={(file, region) => {
+          if (!selectMileageRegion) {
+            addFiles([file], "camera", region);
+            return;
+          }
+          const url = URL.createObjectURL(file);
+          photoUrls.current.add(url);
+          setPhotos((current) => current.map((photo) => photo.url === ocrPhotoToReplace ? { file, url, source: "camera" } : photo));
+          URL.revokeObjectURL(ocrPhotoToReplace);
+          photoUrls.current.delete(ocrPhotoToReplace);
+          setOcrRegion(region);
+          setOcrFromUpload(false);
+          setOcrPhotoUrl(url);
+        }}
       />
+      {ocrPhotoUrl && <MileageOcr imageUrl={ocrPhotoUrl} region={ocrRegion} allowImageSelection={ocrFromUpload} onClose={() => setOcrPhotoUrl("")} onRetryCamera={() => { setOcrPhotoToReplace(ocrPhotoUrl); setOcrPhotoUrl(""); setSelectMileageRegion(true); setCameraOpen(true); }} onApply={(value) => { setMileage(value); setOcrPhotoUrl(""); }} />}
     </section>
   );
 }

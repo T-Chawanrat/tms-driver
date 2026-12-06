@@ -142,7 +142,7 @@ export default function Home() {
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-lg font-bold text-slate-900">ราคาน้ำมันวันนี้</h2>
-          {oilUpdatedAt ? <span className="text-xs font-medium text-slate-500">ปรับราคาเมื่อ {formatOilDate(oilUpdatedAt)}</span> : null}
+          {oilUpdatedAt ? <span className="text-xs font-medium text-slate-500">ข้อมูล ณ วันที่ {formatOilDate(oilUpdatedAt)}</span> : null}
         </div>
         {oilLoading ? <p className="pt-4 text-sm text-slate-500">กำลังโหลดราคาน้ำมัน...</p> : null}
         {oilError ? <p className="pt-4 text-sm text-rose-600">{oilError}</p> : null}

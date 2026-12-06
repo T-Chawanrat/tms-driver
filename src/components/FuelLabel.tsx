@@ -11,6 +11,8 @@ const fuelLabels = [
 ];
 
 export default function FuelLabel({ product }: { product: string }) {
+  const newLabel = product.includes("พรีเมียม") || product.includes("E85") || product.includes("NGV");
+  if (newLabel) return <span className="flex min-h-[41px] w-[121px] shrink-0 items-center justify-center rounded-sm bg-slate-700 px-2 text-center text-xs font-bold text-white">{product}</span>;
   const label = fuelLabels.find(({ match }) => product.includes(match));
   if (!label) return <span className="flex min-h-[41px] w-[121px] items-center text-sm font-semibold text-slate-700">{product}</span>;
   return (

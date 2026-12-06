@@ -3,12 +3,14 @@ import { useNavigate, useParams } from "react-router-dom";
 import { ScanLine, Search } from "lucide-react";
 import CameraScannerModal from "../components/camera/CameraScannerModal";
 import ConfirmModal from "../components/ConfirmModal";
+import DeleteRequestButton from "../components/DeleteRequestButton";
 import AxiosInstance from "../services/http";
 import { preventSpaceKey, removeSpaces } from "../utils/textSanitizer";
 
 type Item = { serial_id: string; serial_no: string };
 type Details = {
   truck_code: string | null;
+  is_delete_req: "Y" | "N";
   license_plate: string | null;
   route_code: string | null;
   route_name: string | null;
@@ -138,10 +140,13 @@ export default function PickupScan() {
                   {loaded.length} <small>SN</small>
                 </strong>
               </div>
-              <div className="mt-4 grid gap-1.5 border-t border-white/20 pt-3 text-sm font-semibold">
-                <p>เลขใบรถ: {details.truck_code || "-"}</p>
-                <p>ทะเบียนรถ: {details.license_plate || "-"}</p>
-                <p>สายรถ: {[details.route_code, details.route_name].filter(Boolean).join(" - ") || "-"}</p>
+              <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-t border-white/20 pt-3">
+                <div className="grid min-w-0 gap-1.5 text-sm font-semibold">
+                  <p>เลขใบรถ: {details.truck_code || "-"}</p>
+                  <p>ทะเบียนรถ: {details.license_plate || "-"}</p>
+                  <p>สายรถ: {[details.route_code, details.route_name].filter(Boolean).join(" - ") || "-"}</p>
+                </div>
+                <DeleteRequestButton key={truckId} truckCode={details.truck_code} requestUrl={`${base}/delete-request`} requested={details.is_delete_req === "Y"} />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1">

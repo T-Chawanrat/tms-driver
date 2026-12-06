@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, ChevronLeft, ScanLine, Search } from "lucide-react";
 import CameraScannerModal from "../components/camera/CameraScannerModal";
+import DeleteRequestButton from "../components/DeleteRequestButton";
 import AxiosInstance from "../services/http";
 import { preventSpaceKey, removeSpaces } from "../utils/textSanitizer";
 
 type ScanItem = { serial_id?: string; serial_no?: string };
 type ScanWarning = { serialNo: string; warningCodes: string[] };
-type TruckDetails = { truck_code: string | null; license_plate: string | null; license_plate_province: string | null; route_code: string | null; route_name: string | null };
+type TruckDetails = { truck_code: string | null; is_delete_req: "Y" | "N"; license_plate: string | null; license_plate_province: string | null; route_code: string | null; route_name: string | null };
 
 export default function DeliveryTruckScan({ id, onBack, onClose }: { id?: number; onBack: () => void; onClose: () => void }) {
   const [serial, setSerial] = useState("");
@@ -114,12 +115,15 @@ export default function DeliveryTruckScan({ id, onBack, onClose }: { id?: number
                 <small> SN</small>
               </strong>
             </div>
-            <div className="mt-4 grid gap-1.5 border-t border-white/20 pt-3 text-sm font-semibold">
+            <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-t border-white/20 pt-3">
+              <div className="grid min-w-0 gap-1.5 text-sm font-semibold">
               {truckDetailsError ? <p>ไม่สามารถโหลดข้อมูลใบรถได้</p> : !truckDetails ? <p>กำลังโหลดข้อมูลใบรถ...</p> : <>
                 <p><span className="text-blue-100">เลขใบรถ: </span>{truckDetails.truck_code || "-"}</p>
                 <p><span className="text-blue-100">ทะเบียนรถ: </span>{[truckDetails.license_plate, truckDetails.license_plate_province].filter(Boolean).join(" ") || "-"}</p>
                 <p><span className="text-blue-100">สายรถ: </span>{[truckDetails.route_code, truckDetails.route_name].filter(Boolean).join(" - ") || "-"}</p>
               </>}
+              </div>
+              {truckDetails && <DeleteRequestButton key={id} truckCode={truckDetails.truck_code} requestUrl={`${base}/${id}/delete-request`} requested={truckDetails.is_delete_req === "Y"} />}
             </div>
           </div>
           <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1" role="tablist" aria-label="โหมดยิงสินค้า">
