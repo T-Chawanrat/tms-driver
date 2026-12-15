@@ -16,7 +16,7 @@ type Details = {
   route_name: string | null;
 };
 
-export default function PickupScan() {
+export default function PickupScan({ returnMode = false }: { returnMode?: boolean }) {
   const { truckId } = useParams();
   const navigate = useNavigate();
   const [details, setDetails] = useState<Details | null>(null);
@@ -34,7 +34,7 @@ export default function PickupScan() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const busy = useRef(false);
   const input = useRef<HTMLInputElement>(null);
-  const base = `/driver/pickups/trucks/${encodeURIComponent(truckId || "")}`;
+  const base = `/driver/${returnMode ? "returns" : "pickups"}/trucks/${encodeURIComponent(truckId || "")}`;
   const loadProducts = useCallback(async () => {
     const { data } = await AxiosInstance.get<{ data: Item[]; loaded: Item[] }>(`${base}/products`);
     const available = data.data || [];
@@ -133,7 +133,7 @@ export default function PickupScan() {
             <div className="rounded-3xl bg-gradient-to-br from-blue-700 to-blue-600 p-5 text-white shadow-xl shadow-blue-600/20">
               <div className="flex items-center justify-between">
                 <div>
-                  <small className="text-sm font-semibold text-blue-100">ใบรถเข้ารับ</small>
+                  <small className="text-sm font-semibold text-blue-100">{returnMode ? "ใบรถรับคืน" : "ใบรถเข้ารับ"}</small>
                   <p className="text-lg font-bold">สแกนขึ้นรถแล้ว</p>
                 </div>
                 <strong className="text-4xl">
@@ -146,7 +146,7 @@ export default function PickupScan() {
                   <p>ทะเบียนรถ: {details.license_plate || "-"}</p>
                   <p>สายรถ: {[details.route_code, details.route_name].filter(Boolean).join(" - ") || "-"}</p>
                 </div>
-                <DeleteRequestButton key={truckId} truckCode={details.truck_code} requestUrl={`${base}/delete-request`} requested={details.is_delete_req === "Y"} />
+                {!returnMode && <DeleteRequestButton key={truckId} truckCode={details.truck_code} requestUrl={`${base}/delete-request`} requested={details.is_delete_req === "Y"} />}
               </div>
             </div>
             <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1">
@@ -206,7 +206,7 @@ export default function PickupScan() {
             <button
               type="button"
               disabled={!loaded.length || saving}
-              onClick={() => navigate(`/pickup-trucks/${truckId}/close`)}
+              onClick={() => navigate(`/${returnMode ? "return-trucks" : "pickup-trucks"}/${truckId}/close`)}
               className="h-12 rounded-2xl border border-blue-200 bg-blue-50 font-bold text-blue-700 disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-400"
             >
               ปิดบรรทุก
@@ -224,7 +224,7 @@ export default function PickupScan() {
               ))}
             </div>
             <h2 className="font-bold text-slate-900">{activeList === "loaded" ? "SN บนรถแล้ว" : "SN รอยิง"}</h2>
-            {activeList === "pending" && pending.length > 0 && (
+            {!returnMode && activeList === "pending" && pending.length > 0 && (
               <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3">
                 <label className="flex items-center gap-2 text-sm font-semibold text-slate-700">
                   <input type="checkbox" checked={allSelected} disabled={saving} onChange={(event) => setSelected(event.target.checked ? new Set(pending.map((item) => item.serial_no)) : new Set())} className="h-4 w-4 accent-blue-600" />
@@ -241,7 +241,7 @@ export default function PickupScan() {
                   key={`${item.serial_id}-${item.serial_no}`}
                   className="flex min-h-14 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700"
                 >
-                  {activeList === "pending" ? (
+                  {activeList === "pending" && !returnMode ? (
                     <input type="checkbox" aria-label={`เลือก ${item.serial_no}`} checked={selected.has(item.serial_no)} disabled={saving} onChange={(event) => {
                       const checked = event.target.checked;
                       setSelected((current) => {

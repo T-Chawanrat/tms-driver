@@ -20,7 +20,6 @@ export default function ReturnWarehouse() {
   const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
   const [failedProducts, setFailedProducts] = useState<FailedProduct[]>([]);
-  const [scannedSerials, setScannedSerials] = useState<string[]>([]);
   const [failedLoading, setFailedLoading] = useState(true);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
@@ -44,21 +43,25 @@ export default function ReturnWarehouse() {
     const serialNo = removeSpaces(value).trim().toLocaleUpperCase();
     if (!serialNo) return;
     setSerial("");
-    if (selectedSerials.includes(serialNo)) {
-      setNotice(`เลือก SN ${serialNo} แล้ว`);
+    if (failedLoading) {
+      setNotice("กรุณารอโหลดรายการรอคืนคลังก่อน");
       return;
     }
-    if (!failedProducts.some((product) => product.serial_no === serialNo)) {
-      setScannedSerials((current) => current.includes(serialNo) ? current : [...current, serialNo]);
+    const product = failedProducts.find((item) => removeSpaces(item.serial_no).trim().toLocaleUpperCase() === serialNo);
+    if (!product) {
+      setNotice(`ไม่พบ SN ${serialNo} ในรายการรอคืนคลัง`);
+      return;
     }
-    setSelectedSerials((current) => [...current, serialNo]);
+    if (selectedSerials.includes(product.serial_no)) {
+      setNotice(`เลือก SN ${product.serial_no} แล้ว`);
+      return;
+    }
+    setSelectedSerials((current) => [...current, product.serial_no]);
     setNotice("");
   };
 
-  const toggleSerial = (serialNo: string, scanned = false) => {
-    const selected = selectedSerials.includes(serialNo);
-    if (selected && scanned) setScannedSerials((current) => current.filter((value) => value !== serialNo));
-    setSelectedSerials((current) => selected ? current.filter((value) => value !== serialNo) : [...current, serialNo]);
+  const toggleSerial = (serialNo: string) => {
+    setSelectedSerials((current) => current.includes(serialNo) ? current.filter((value) => value !== serialNo) : [...current, serialNo]);
   };
 
   const confirmReturn = async () => {
@@ -68,7 +71,6 @@ export default function ReturnWarehouse() {
     try {
       const { data } = await AxiosInstance.post("/driver/returns", { serial_nos: selectedSerials });
       setSelectedSerials([]);
-      setScannedSerials([]);
       setNotice(data.message || "คืนสินค้าเข้าคลังสำเร็จ");
       await loadFailedProducts();
     } catch (error: any) {
@@ -78,10 +80,7 @@ export default function ReturnWarehouse() {
     }
   };
 
-  const returnItems = [
-    ...failedProducts.map((product) => ({ ...product, scanned: false })),
-    ...scannedSerials.map((serial_no) => ({ serial_id: serial_no, serial_no, receive_code: null, scanned: true })),
-  ];
+  const returnItems = failedProducts;
 
   return (
     <section className="flex w-full flex-col gap-4 px-4 pb-24 pt-5 sm:px-6">
@@ -129,7 +128,7 @@ export default function ReturnWarehouse() {
               <button
                 key={`${product.serial_id}-${product.serial_no}`}
                 type="button"
-                onClick={() => toggleSerial(product.serial_no, product.scanned)}
+                onClick={() => toggleSerial(product.serial_no)}
                 className={`flex min-h-[60px] items-center gap-2.5 rounded-2xl border px-2.5 text-left shadow-sm transition active:scale-[.99] ${selected ? "border-blue-300 bg-blue-50" : "border-slate-200 bg-white"}`}
               >
                 <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-lg border-2 ${selected ? "border-blue-600 bg-blue-600 text-white" : "border-slate-300 bg-white text-transparent"}`}>

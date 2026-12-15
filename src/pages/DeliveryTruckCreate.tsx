@@ -4,7 +4,7 @@ import AxiosInstance from "../services/http";
 import { useDriverAuth } from "../context/AuthContext";
 import type { Navigate } from "../types/driver";
 import ConfirmModal from "../components/ConfirmModal";
-import SearchableSelect from "../components/SearchableSelect";
+import Select from "../components/Select";
 
 type DriverType = "EMPLOYEE" | "CONTRACTOR";
 type RouteOption = { route_id: number; route_code?: string | null; route_name?: string | null };
@@ -94,9 +94,11 @@ export default function DeliveryTruckCreate({ go }: { go: Navigate }) {
       ) : (
         <>
           {driverType === "EMPLOYEE" ? (
-            <SearchableSelect
-              label="รถ"
-              required
+            <div className="grid gap-1.5 text-sm font-bold text-slate-700">
+            <span>รถ <span className="text-red-500">*</span></span>
+            <Select
+              aria-label="รถ"
+              className="h-12 text-base font-medium"
               value={vehicle}
               onChange={setVehicle}
               placeholder="เลือกทะเบียนรถ"
@@ -105,6 +107,7 @@ export default function DeliveryTruckCreate({ go }: { go: Navigate }) {
                 label: [item.license_plate, item.license_plate_province, item.model].filter(Boolean).join(" · "),
               }))}
             />
+            </div>
           ) : (
             <div className="grid gap-1 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
               <small className="text-[13px] font-semibold text-slate-600">ทะเบียนรถ</small>
@@ -114,9 +117,11 @@ export default function DeliveryTruckCreate({ go }: { go: Navigate }) {
               </b>
             </div>
           )}
-          <SearchableSelect
-            label="สายรถ"
-            required
+          <div className="grid gap-1.5 text-sm font-bold text-slate-700">
+          <span>สายรถ <span className="text-red-500">*</span></span>
+          <Select
+            aria-label="สายรถ"
+            className="h-12 text-base font-medium"
             value={route}
             onChange={setRoute}
             placeholder="เลือกสายรถ"
@@ -125,6 +130,7 @@ export default function DeliveryTruckCreate({ go }: { go: Navigate }) {
               label: [item.route_code, item.route_name].filter(Boolean).join(" - "),
             }))}
           />
+          </div>
         </>
       )}
       {error ? <p className="rounded-xl bg-red-50 p-3 text-[15px] font-medium text-red-700">{error}</p> : null}

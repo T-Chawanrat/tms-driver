@@ -4,7 +4,8 @@ import { useNavigate } from "react-router-dom";
 import ConfirmModal from "../components/ConfirmModal";
 import CameraCaptureModal from "../components/camera/CameraCaptureModal";
 import AxiosInstance from "../services/http";
-import { getCurrentLocation } from "../utils/location";
+import type { CurrentLocation } from "../utils/location";
+import TruckCloseLocation from "../components/TruckCloseLocation";
 
 type TruckDetail = {
   truck_code?: string;
@@ -23,6 +24,7 @@ export default function DeliveryTruckDispatch({ id }: { id?: number }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [location, setLocation] = useState<CurrentLocation | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -63,7 +65,6 @@ export default function DeliveryTruckDispatch({ id }: { id?: number }) {
       setError("");
       const formData = new FormData();
       formData.append("photo", imageFile);
-      const location = await getCurrentLocation();
       if (location) {
         formData.append("latitude", String(location.latitude));
         formData.append("longitude", String(location.longitude));
@@ -108,6 +109,7 @@ export default function DeliveryTruckDispatch({ id }: { id?: number }) {
           <small className="truncate text-sm font-bold text-slate-800">{vehicleLabel}</small>
         </span>
       </div>
+      <TruckCloseLocation onChange={setLocation} />
       {imageUrl ? (
         <div className="relative overflow-hidden rounded-3xl bg-slate-900 shadow-sm">
           <img className="block max-h-80 w-full object-cover" src={imageUrl} alt="รูปปิดบรรทุก" />

@@ -45,6 +45,8 @@ export default function IssueChat() {
   const [thread, setThread] = useState<Thread | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
+  const [quickReasons, setQuickReasons] = useState<{ reason_send_problem_id: number; reason_send_problem_detail: string }[]>([]);
+  const [showQuickReasons, setShowQuickReasons] = useState(false);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [loading, setLoading] = useState(Number.isInteger(issueId) && issueId > 0);
   const [sending, setSending] = useState(false);
@@ -52,6 +54,13 @@ export default function IssueChat() {
   const fileInput = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const attachmentUrls = useRef(new Set<string>());
+
+  useEffect(() => {
+    let active = true;
+    void AxiosInstance.get<{ data?: { reason_send_problem_id: number; reason_send_problem_detail: string }[] }>("/driver/delivery-issues/reasons")
+      .then((response) => { if (active) setQuickReasons(response.data.data || []); }).catch(() => undefined);
+    return () => { active = false; };
+  }, []);
 
   const loadMessages = async () => {
     if (!Number.isInteger(issueId) || issueId <= 0) return;
@@ -196,6 +205,8 @@ export default function IssueChat() {
         </div>
       </div>
       <div className="border-t border-slate-200 bg-white p-3">
+        <button type="button" onClick={() => setShowQuickReasons((open) => !open)} aria-expanded={showQuickReasons} className="mb-2 rounded-lg bg-blue-50 px-3 py-1.5 text-sm font-semibold text-blue-700">{showQuickReasons ? "ซ่อนข้อความด่วน" : "เลือกข้อความสาเหตุ"}</button>
+        {showQuickReasons && <div className="mb-2 flex max-h-32 flex-wrap gap-2 overflow-y-auto">{quickReasons.map((reason) => <button key={reason.reason_send_problem_id} type="button" disabled={sending} onClick={() => { setDraft(reason.reason_send_problem_detail); setShowQuickReasons(false); }} className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 disabled:opacity-50">{reason.reason_send_problem_detail}</button>)}</div>}
         {attachments.length ? (
           <div className="mb-2 flex gap-2">
             {attachments.map((attachment, index) => (
