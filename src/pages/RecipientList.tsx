@@ -119,7 +119,7 @@ export default function RecipientList() {
             <PackageMinus size={22} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-bold text-amber-900">มีสินค้าส่งไม่สำเร็จ</span>
+            <span className="block text-[15px] font-bold text-amber-900">มีรายการรอคืนคลัง</span>
             <span className="mt-0.5 block text-sm font-medium text-amber-700">{failedReturnCount} SN รอคืนคลัง</span>
           </span>
           <ChevronRight size={20} className="shrink-0 text-amber-500" />

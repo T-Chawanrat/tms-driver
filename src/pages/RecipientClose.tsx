@@ -29,6 +29,7 @@ export default function RecipientClose() {
         receiveBusinessId: bill.receiveBusinessId,
         receiveWalkinId: bill.receiveWalkinId,
         hasDocumentReturn: bill.hasDocumentReturn,
+        documentReturnCreated: bill.documentReturnCreated,
         remarks: bill.remarks ?? [],
         media: bill.media ?? { proof: [], signatures: [] },
         serials: bill.serials.map((serial) => ({ key: JSON.stringify([serial.id, serial.serialNo]), serialNo: serial.serialNo, completed: serial.completed })),
@@ -58,6 +59,7 @@ export default function RecipientClose() {
   const [scanFeedback, setScanFeedback] = useState("");
   const [hasSignature, setHasSignature] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [documentChoices, setDocumentChoices] = useState<Record<string, string>>({});
   const photoUrls = useRef(new Set<string>());
   const signature = useRef<SignaturePadHandle>(null);
 
@@ -138,6 +140,8 @@ export default function RecipientClose() {
   const selectedSet = new Set(selected);
   const selectedBills = bills.filter((bill) => bill.serials.some((serial) => selectedSet.has(serial.key)));
   const selectedBillCount = selectedBills.length;
+  const documentBills = selectedBills.filter((bill) => bill.hasDocumentReturn && !bill.documentReturnCreated);
+  const documentChoicesReady = documentBills.every((bill) => bill.serials.some((serial) => selectedSet.has(serial.key) && documentChoices[bill.key] === serial.key));
   const evidenceReady = selectedBills.length > 0 && selectedBills.every((bill) =>
     bill.media.proof.length + photos.length >= 1 && bill.media.proof.length + photos.length <= 8 &&
     bill.media.signatures.length + Number(hasSignature) >= 1 && bill.media.signatures.length + Number(hasSignature) <= 4,
@@ -153,6 +157,10 @@ export default function RecipientClose() {
       if (!location && !window.confirm("ไม่สามารถรับตำแหน่งได้ กรุณาเปิดสิทธิ์ตำแหน่งหรือตรวจสอบ GPS ต้องการบันทึกโดยไม่มีพิกัดหรือไม่?")) return;
       const body = new FormData();
       body.append("serials", JSON.stringify(selected.map((key) => { const [serial_id, serial_no] = JSON.parse(key); return { serial_id, serial_no }; })));
+      body.append("document_returns", JSON.stringify(documentBills.map((bill) => {
+        const [serial_id, serial_no] = JSON.parse(documentChoices[bill.key]);
+        return { receive_code: bill.receiveCode, serial_id: String(serial_id), serial_no };
+      })));
       for (const photo of photos) body.append("proof_images", photo.file);
       if (hasSignature) {
         const blob = await signature.current?.toBlob();
@@ -237,6 +245,16 @@ export default function RecipientClose() {
         <ScanLine className="text-blue-600" size={24} />
       </button>
       {scanFeedback && <p role="status" className="break-words text-sm font-semibold text-slate-700">{scanFeedback}</p>}
+      <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+        <span className="text-sm font-bold text-slate-800">เลือกทุกบิล</span>
+        <input
+          type="checkbox"
+          checked={allSerials.length > 0 && allSerials.every((serial) => selectedSet.has(serial))}
+          onChange={() => toggleBill(allSerials)}
+          disabled={!allSerials.length}
+          className="h-5 w-5 accent-blue-600 disabled:opacity-50"
+        />
+      </label>
       <div className="grid gap-3">
         {bills.map((bill) => {
           const selectedCount = bill.serials.filter((serial) => selectedSet.has(serial.key)).length;
@@ -251,14 +269,16 @@ export default function RecipientClose() {
                     เลือก {selectedCount}/{availableSerials.length}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => toggleBill(availableSerials)}
-                  disabled={!availableSerials.length}
-                  className="shrink-0 text-sm font-bold text-blue-700 disabled:text-slate-400"
-                >
-                  {availableSerials.length > 0 && selectedCount === availableSerials.length ? "ไม่เลือกทั้งหมด" : "เลือกทั้งหมด"}
-                </button>
+                <label className="flex shrink-0 items-center gap-2 text-sm font-bold text-blue-700">
+                  <input
+                    type="checkbox"
+                    checked={availableSerials.length > 0 && selectedCount === availableSerials.length}
+                    onChange={() => toggleBill(availableSerials)}
+                    disabled={!availableSerials.length}
+                    className="h-5 w-5 accent-blue-600 disabled:opacity-50"
+                  />
+                  เลือกทั้งหมด
+                </label>
               </div>
               {bill.hasDocumentReturn && (
                 <div className="mt-3 rounded-xl border border-orange-300 bg-orange-50 p-3 text-base font-semibold text-orange-800">
@@ -361,9 +381,24 @@ export default function RecipientClose() {
         description={`ส่งสำเร็จ ${selected.length} SN จาก ${selectedBillCount} บิล`}
         confirmLabel={saving ? "กำลังบันทึก..." : "ยืนยัน"}
         disabled={saving}
+        confirmDisabled={!documentChoicesReady}
         onCancel={() => setConfirmOpen(false)}
         onConfirm={() => { setConfirmOpen(false); void complete(); }}
-      />
+      >
+        {documentBills.map((bill) => (
+          <div key={bill.key} className="mt-3 rounded-xl border border-orange-200 bg-orange-50 p-3 text-left">
+            <p className="text-sm font-bold text-orange-800">บิลนี้มีเอกสารรับกลับ กรุณารับเอกสารจากลูกค้า</p>
+            <p className="mt-1 break-all text-sm font-semibold text-slate-700">{bill.receiveCode}</p>
+            <p className="mt-2 text-sm text-slate-600">เลือก SN ที่ส่งสำเร็จ 1 รายการเพื่อใช้กับเอกสารรับกลับ</p>
+            {bill.serials.filter((serial) => selectedSet.has(serial.key)).map((serial) => (
+              <label key={serial.key} className="mt-2 flex items-center gap-2 rounded-lg bg-white p-2 text-sm text-slate-700">
+                <input type="radio" name={`document-${bill.key}`} checked={documentChoices[bill.key] === serial.key} onChange={() => setDocumentChoices((current) => ({ ...current, [bill.key]: serial.key }))} />
+                <code className="break-all">{serial.serialNo}</code>
+              </label>
+            ))}
+          </div>
+        ))}
+      </ConfirmModal>
       <CameraCaptureModal
         open={cameraOpen}
         title="ถ่ายรูปการส่ง"

@@ -11,6 +11,7 @@ type FailedProduct = {
   serial_id: string;
   serial_no: string;
   receive_code: string | null;
+  return_type: "FAILED_DELIVERY" | "DOCUMENT";
 };
 
 export default function ReturnWarehouse() {
@@ -112,14 +113,14 @@ export default function ReturnWarehouse() {
 
       <div className="flex items-end justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">รายการส่งไม่สำเร็จ</h2>
+          <h2 className="text-lg font-bold text-slate-900">รายการรอคืนคลัง</h2>
         </div>
         <span className="shrink-0 text-sm font-bold text-blue-700">เลือก {selectedSerials.length} SN</span>
       </div>
       {failedLoading ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-4 text-center text-sm font-medium text-slate-500">กำลังโหลดรายการ...</div>
       ) : !returnItems.length ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-5 text-center text-sm font-medium text-slate-500">ไม่มีรายการส่งไม่สำเร็จบนรถ</div>
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-5 text-center text-sm font-medium text-slate-500">ไม่มีรายการรอคืนคลัง</div>
       ) : (
         <div className="grid gap-2">
           {returnItems.map((product) => {
@@ -136,7 +137,12 @@ export default function ReturnWarehouse() {
                 </span>
                 <span className="ml-1 grid min-w-0 flex-1 gap-0.5">
                   <code className="break-all text-[15px] font-semibold text-slate-700">{product.serial_no}</code>
-                  <span className="text-xs font-semibold text-slate-500">{product.receive_code || "สแกนเพิ่ม"}</span>
+                  <span className="flex min-w-0 items-center gap-2 text-xs font-semibold text-slate-500">
+                    <span className="min-w-0 truncate" title={product.receive_code || "สแกนเพิ่ม"}>{product.receive_code || "สแกนเพิ่ม"}</span>
+                    <span className={`shrink-0 ${product.return_type === "DOCUMENT" ? "text-blue-700" : "text-orange-700"}`}>
+                      {product.return_type === "DOCUMENT" ? "เอกสารรับกลับ" : "พัสดุส่งไม่สำเร็จ"}
+                    </span>
+                  </span>
                 </span>
               </button>
             );
