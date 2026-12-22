@@ -15,7 +15,7 @@ type TruckDetail = {
   license_plate_province?: string | null;
 };
 
-export default function PickupClose({ returnMode = false }: { returnMode?: boolean }) {
+export default function PickupClose() {
   const { truckId: id } = useParams();
   const navigate = useNavigate();
   const [truck, setTruck] = useState<TruckDetail | null>(null);
@@ -35,8 +35,8 @@ export default function PickupClose({ returnMode = false }: { returnMode?: boole
     let active = true;
     setLoading(true);
     void Promise.all([
-      AxiosInstance.get(`/driver/${returnMode ? "returns" : "pickups"}/trucks/${id}`),
-      AxiosInstance.get(`/driver/${returnMode ? "returns" : "pickups"}/trucks/${id}/products`),
+      AxiosInstance.get(`/driver/pickups/trucks/${id}`),
+      AxiosInstance.get(`/driver/pickups/trucks/${id}/products`),
     ])
       .then(([truckResponse, productsResponse]) => {
         if (!active) return;
@@ -84,7 +84,7 @@ export default function PickupClose({ returnMode = false }: { returnMode?: boole
         formData.append("longitude", String(location.longitude));
         formData.append("accuracy_m", String(location.accuracy));
       }
-      await AxiosInstance.patch(`/driver/${returnMode ? "returns" : "pickups"}/trucks/${id}/close-and-go`, formData);
+      await AxiosInstance.patch(`/driver/pickups/trucks/${id}/close-and-go`, formData);
       navigate("/jobs", { replace: true });
     } catch (requestError) {
       const message = requestError as { response?: { data?: { message?: string } } };
@@ -108,7 +108,7 @@ export default function PickupClose({ returnMode = false }: { returnMode?: boole
     <section className="flex w-full flex-col gap-4 px-4 pb-24 pt-5 sm:px-6">
       <div className="flex items-center justify-between rounded-3xl bg-gradient-to-br from-blue-700 to-blue-600 p-5 text-white shadow-xl shadow-blue-600/20">
         <div className="grid gap-1">
-          <b className="text-lg font-bold">{returnMode ? "ปิดบรรทุกสินค้ารับคืน" : "ปิดบรรทุกสินค้าเข้ารับ"}</b>
+          <b className="text-lg font-bold">ปิดบรรทุกสินค้าเข้ารับ</b>
           <span className="text-sm font-semibold text-blue-100">{truck?.truck_code || `ใบรถ #${id}`}</span>
         </div>
         <Truck size={38} strokeWidth={1.8} />

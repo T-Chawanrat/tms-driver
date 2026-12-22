@@ -19,8 +19,6 @@ import ReturnWarehouse from "../pages/ReturnWarehouse";
 import IssueReason from "../pages/IssueReason";
 import IssueAction from "../pages/IssueAction";
 import IssueActionReason from "../pages/IssueActionReason";
-import ReturnScan from "../pages/ReturnScan";
-import ReturnClose from "../pages/ReturnClose";
 import MileageOpen from "../pages/MileageOpen";
 import MileageClose from "../pages/MileageClose";
 import { useDriverAuth } from "../context/AuthContext";
@@ -146,8 +144,6 @@ export default function DriverRoutes() {
       <Route path="/pickup-scan" element={<PickupScan />} />
       <Route path="/pickup-trucks/:truckId" element={<PickupScan />} />
       <Route path="/pickup-trucks/:truckId/close" element={<PickupClose />} />
-      <Route path="/return-trucks/:truckId" element={protectedPage(<ReturnScan />)} />
-      <Route path="/return-trucks/:truckId/close" element={protectedPage(<ReturnClose />)} />
       <Route path="/trucks/create" element={<DeliveryTruckCreate go={go} />} />
       <Route path="/trucks/:truckLoadId/scan" element={<ScanRoute go={go} onBack={onBack} />} />
       <Route path="/trucks/:truckLoadId/close" element={<CloseRoute />} />

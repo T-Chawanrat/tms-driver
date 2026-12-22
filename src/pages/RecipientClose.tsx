@@ -30,9 +30,11 @@ export default function RecipientClose() {
         receiveWalkinId: bill.receiveWalkinId,
         hasDocumentReturn: bill.hasDocumentReturn,
         documentReturnCreated: bill.documentReturnCreated,
+        isImported: bill.isImported,
+        documentSerialId: bill.documentSerialId,
         remarks: bill.remarks ?? [],
         media: bill.media ?? { proof: [], signatures: [] },
-        serials: bill.serials.map((serial) => ({ key: JSON.stringify([serial.id, serial.serialNo]), serialNo: serial.serialNo, completed: serial.completed })),
+        serials: bill.serials.map((serial) => ({ id: serial.id, key: JSON.stringify([serial.id, serial.serialNo]), serialNo: serial.serialNo, completed: serial.completed })),
       })), [realRecipient]);
   const allSerials = useMemo(() => bills.flatMap((bill) => bill.serials.filter((serial) => !serial.completed).map((serial) => serial.key)), [bills]);
   const serialsByNumber = useMemo(() => {
@@ -140,8 +142,18 @@ export default function RecipientClose() {
   const selectedSet = new Set(selected);
   const selectedBills = bills.filter((bill) => bill.serials.some((serial) => selectedSet.has(serial.key)));
   const selectedBillCount = selectedBills.length;
-  const documentBills = selectedBills.filter((bill) => bill.hasDocumentReturn && !bill.documentReturnCreated);
-  const documentChoicesReady = documentBills.every((bill) => bill.serials.some((serial) => selectedSet.has(serial.key) && documentChoices[bill.key] === serial.key));
+  const documentBills = selectedBills
+    .filter((bill) => bill.hasDocumentReturn && !bill.documentReturnCreated)
+    .map((bill) => ({
+      ...bill,
+      serials: bill.serials.filter((serial) =>
+        selectedSet.has(serial.key) && (!bill.isImported || serial.id === bill.documentSerialId)
+      ),
+    }))
+    .filter((bill) => bill.serials.length > 0);
+  const documentChoice = (bill: (typeof documentBills)[number]) =>
+    bill.isImported && bill.serials.length === 1 ? bill.serials[0].key : documentChoices[bill.key];
+  const documentChoicesReady = documentBills.every((bill) => bill.serials.some((serial) => documentChoice(bill) === serial.key));
   const evidenceReady = selectedBills.length > 0 && selectedBills.every((bill) =>
     bill.media.proof.length + photos.length >= 1 && bill.media.proof.length + photos.length <= 8 &&
     bill.media.signatures.length + Number(hasSignature) >= 1 && bill.media.signatures.length + Number(hasSignature) <= 4,
@@ -158,7 +170,7 @@ export default function RecipientClose() {
       const body = new FormData();
       body.append("serials", JSON.stringify(selected.map((key) => { const [serial_id, serial_no] = JSON.parse(key); return { serial_id, serial_no }; })));
       body.append("document_returns", JSON.stringify(documentBills.map((bill) => {
-        const [serial_id, serial_no] = JSON.parse(documentChoices[bill.key]);
+        const [serial_id, serial_no] = JSON.parse(documentChoice(bill));
         return { receive_code: bill.receiveCode, serial_id: String(serial_id), serial_no };
       })));
       for (const photo of photos) body.append("proof_images", photo.file);
@@ -332,6 +344,9 @@ export default function RecipientClose() {
                       />
                     )}
                     <code className={`break-all text-[15px] font-semibold ${serial.completed ? "text-emerald-700" : "text-slate-700"}`}>{serial.serialNo}</code>
+                    {!bill.documentReturnCreated && serial.id === bill.documentSerialId && (
+                      <span className="ml-auto shrink-0 rounded-lg border border-orange-300 bg-orange-50 px-2 py-1 text-xs font-bold text-orange-800">เอกสารรับกลับ</span>
+                    )}
                     {serial.completed && <span className="ml-auto shrink-0 text-xs font-bold text-emerald-700">ส่งสำเร็จแล้ว</span>}
                   </label>
                 ))}
@@ -390,9 +405,9 @@ export default function RecipientClose() {
             <p className="text-sm font-bold text-orange-800">บิลนี้มีเอกสารรับกลับ กรุณารับเอกสารจากลูกค้า</p>
             <p className="mt-1 break-all text-sm font-semibold text-slate-700">{bill.receiveCode}</p>
             <p className="mt-2 text-sm text-slate-600">เลือก SN ที่ส่งสำเร็จ 1 รายการเพื่อใช้กับเอกสารรับกลับ</p>
-            {bill.serials.filter((serial) => selectedSet.has(serial.key)).map((serial) => (
+            {bill.serials.map((serial) => (
               <label key={serial.key} className="mt-2 flex items-center gap-2 rounded-lg bg-white p-2 text-sm text-slate-700">
-                <input type="radio" name={`document-${bill.key}`} checked={documentChoices[bill.key] === serial.key} onChange={() => setDocumentChoices((current) => ({ ...current, [bill.key]: serial.key }))} />
+                <input type="radio" name={`document-${bill.key}`} checked={documentChoice(bill) === serial.key} onChange={() => setDocumentChoices((current) => ({ ...current, [bill.key]: serial.key }))} />
                 <code className="break-all">{serial.serialNo}</code>
               </label>
             ))}
