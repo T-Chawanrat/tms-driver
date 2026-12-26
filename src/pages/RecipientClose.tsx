@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Camera, CheckCircle2, FileText, MapPin, Phone, ScanLine, TriangleAlert } from "lucide-react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import DocReturnImageDialog from "../components/DocReturnImageDialog";
 import ConfirmModal from "../components/ConfirmModal";
 import DeliveryEvidenceCard from "../components/DeliveryEvidenceCard";
 import { type SignaturePadHandle } from "../components/SignaturePad";
@@ -32,6 +33,7 @@ export default function RecipientClose() {
         documentReturnCreated: bill.documentReturnCreated,
         requiresAssignedSerial: bill.isImported || bill.documentSerialId != null,
         documentSerialId: bill.documentSerialId,
+        documentImages: bill.documentImages ?? [],
         remarks: bill.remarks ?? [],
         media: bill.media ?? { proof: [], signatures: [] },
         serials: bill.serials.map((serial) => ({ id: serial.id, key: JSON.stringify([serial.id, serial.serialNo]), serialNo: serial.serialNo, completed: serial.completed })),
@@ -332,23 +334,27 @@ export default function RecipientClose() {
               )}
               <div className="mt-3 grid gap-2">
                 {bill.serials.map((serial) => (
-                  <label key={serial.key} className={`flex min-h-11 items-center gap-3 rounded-xl border px-3 ${serial.completed ? "border-emerald-200 bg-emerald-50" : "border-transparent bg-slate-50"}`}>
-                    {serial.completed ? (
-                      <CheckCircle2 size={18} className="shrink-0 text-emerald-600" aria-hidden="true" />
-                    ) : (
-                      <input
-                        type="checkbox"
-                        checked={selectedSet.has(serial.key)}
-                        onChange={() => toggleSerial(serial.key)}
-                        className="h-4 w-4 shrink-0 accent-blue-600"
-                      />
-                    )}
-                    <code className={`break-all text-[15px] font-semibold ${serial.completed ? "text-emerald-700" : "text-slate-700"}`}>{serial.serialNo}</code>
+                  <div key={serial.key} className={`flex flex-wrap items-center gap-x-2 rounded-xl border px-3 ${serial.completed ? "border-emerald-200 bg-emerald-50" : "border-transparent bg-slate-50"}`}>
+                    <label className="flex min-h-11 min-w-0 flex-1 basis-32 items-center gap-3">
+                      {serial.completed ? (
+                        <CheckCircle2 size={18} className="shrink-0 text-emerald-600" aria-hidden="true" />
+                      ) : (
+                        <input
+                          type="checkbox"
+                          checked={selectedSet.has(serial.key)}
+                          onChange={() => toggleSerial(serial.key)}
+                          className="h-4 w-4 shrink-0 accent-blue-600"
+                        />
+                      )}
+                      <code className={`break-all text-[15px] font-semibold ${serial.completed ? "text-emerald-700" : "text-slate-700"}`}>{serial.serialNo}</code>
+                    </label>
                     {!bill.documentReturnCreated && serial.id === bill.documentSerialId && (
-                      <span className="ml-auto shrink-0 rounded-lg border border-orange-300 bg-orange-50 px-2 py-1 text-xs font-bold text-orange-800">เอกสารรับกลับ</span>
+                      <div className="ml-auto py-1">
+                        <DocReturnImageDialog images={bill.documentImages.map(mediaUrl)} serial={serial.serialNo} />
+                      </div>
                     )}
                     {serial.completed && <span className="ml-auto shrink-0 text-xs font-bold text-emerald-700">ส่งสำเร็จแล้ว</span>}
-                  </label>
+                  </div>
                 ))}
               </div>
               <button
