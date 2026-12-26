@@ -30,7 +30,7 @@ export default function RecipientClose() {
         receiveWalkinId: bill.receiveWalkinId,
         hasDocumentReturn: bill.hasDocumentReturn,
         documentReturnCreated: bill.documentReturnCreated,
-        isImported: bill.isImported,
+        requiresAssignedSerial: bill.isImported || bill.documentSerialId != null,
         documentSerialId: bill.documentSerialId,
         remarks: bill.remarks ?? [],
         media: bill.media ?? { proof: [], signatures: [] },
@@ -147,12 +147,12 @@ export default function RecipientClose() {
     .map((bill) => ({
       ...bill,
       serials: bill.serials.filter((serial) =>
-        selectedSet.has(serial.key) && (!bill.isImported || serial.id === bill.documentSerialId)
+        selectedSet.has(serial.key) && (!bill.requiresAssignedSerial || serial.id === bill.documentSerialId)
       ),
     }))
     .filter((bill) => bill.serials.length > 0);
   const documentChoice = (bill: (typeof documentBills)[number]) =>
-    bill.isImported && bill.serials.length === 1 ? bill.serials[0].key : documentChoices[bill.key];
+    bill.requiresAssignedSerial && bill.serials.length === 1 ? bill.serials[0].key : documentChoices[bill.key];
   const documentChoicesReady = documentBills.every((bill) => bill.serials.some((serial) => documentChoice(bill) === serial.key));
   const evidenceReady = selectedBills.length > 0 && selectedBills.every((bill) =>
     bill.media.proof.length + photos.length >= 1 && bill.media.proof.length + photos.length <= 8 &&
