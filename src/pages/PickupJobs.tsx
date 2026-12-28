@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { MapPin, Package, Route, Warehouse } from "lucide-react";
 import { useDriverAuth } from "../context/AuthContext";
 import AxiosInstance from "../services/http";
+import FullScreenSelect from "../components/FullScreenSelect";
 import ConfirmModal from "../components/ConfirmModal";
 
 type PickupRoute = { route_id: number | null; route_code: string | null; route_name: string | null; total_boxes: number };
@@ -127,7 +128,19 @@ function PickupStops({ routeId, onAccepted }: { routeId: string; onAccepted: () 
         </article>
       ))}
       <ConfirmModal open={activeStop !== null} title="ยืนยันรับงาน" confirmLabel="รับงาน" animateOnOpen disabled={saving} confirmDisabled={!vehicleId} onCancel={() => setActiveStop(null)} onConfirm={() => { if (activeStop) void accept(activeStop, vehicleId); }}>
-        <label className="mt-4 block text-sm font-semibold">ทะเบียนรถ<select value={vehicleId} onChange={(event) => setVehicleId(event.target.value)} className="mt-2 h-11 w-full rounded-xl border border-slate-300 bg-white px-2"><option value="">เลือกทะเบียนรถ</option>{options?.vehicles.map((vehicle) => <option key={vehicle.id} value={vehicle.id}>{[vehicle.license_plate, vehicle.license_plate_province].filter(Boolean).join(" ")}</option>)}</select></label>
+        <div className="mt-4">
+          <FullScreenSelect
+            label="ทะเบียนรถ"
+            placeholder="เลือกทะเบียนรถ"
+            value={vehicleId}
+            onChange={setVehicleId}
+            disabled={saving}
+            options={(options?.vehicles ?? []).map((vehicle) => ({
+              value: String(vehicle.id),
+              label: [vehicle.license_plate, vehicle.license_plate_province].filter(Boolean).join(" · "),
+            }))}
+          />
+        </div>
       </ConfirmModal>
     </div>
   );

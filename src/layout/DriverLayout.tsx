@@ -42,9 +42,9 @@ export default function DriverLayout({ children, go, onBack, screen }: DriverLay
   const isIssueScreen = screen === "ISSUES";
 
   return (
-    <main className="relative mx-auto min-h-dvh w-full max-w-[760px] bg-slate-50 pb-[72px]">
+    <main className="driver-layout relative min-h-dvh w-full bg-slate-50">
       {showTopbar && (
-        <header className="sticky top-0 z-40 grid h-[58px] grid-cols-[38px_1fr_38px] items-center border-b border-slate-200 bg-white px-3.5">
+        <header className="driver-header sticky top-0 z-40 grid grid-cols-[38px_1fr_38px] items-center border-b border-slate-200 bg-white">
           {screen === "HOME" ? (
             <span className="h-9 w-9" />
           ) : (
@@ -57,28 +57,28 @@ export default function DriverLayout({ children, go, onBack, screen }: DriverLay
               <ChevronLeft size={24} strokeWidth={3} />
             </button>
           )}
-          <b className="text-center text-[17px] font-bold text-slate-900">{pageTitle(screen)}</b>
+          <b className="text-center font-bold text-slate-900">{pageTitle(screen)}</b>
           <span className="h-9 w-9" />
         </header>
       )}
-      <div className="mx-auto w-full max-w-[760px]">{children}</div>
-      {!keyboardOpen && <nav className="fixed bottom-0 left-1/2 z-40 grid h-[72px] w-full max-w-[760px] -translate-x-1/2 grid-cols-5 border-t border-slate-200 bg-white px-1 pt-1.5 shadow-[0_-3px_14px_rgb(15_23_42_/_0.06)]">
+      <div className="driver-content mx-auto w-full">{children}</div>
+      {!keyboardOpen && <nav className="driver-nav fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-slate-200 bg-white pt-1.5 shadow-[0_-3px_14px_rgb(15_23_42_/_0.06)]">
         <button
-          className={`grid content-center justify-items-center gap-1 text-[11px] font-semibold ${screen === "HOME" ? "text-blue-600" : "text-slate-500"}`}
+          className={`grid content-center justify-items-center gap-1 font-semibold ${screen === "HOME" ? "text-blue-600" : "text-slate-500"}`}
           onClick={() => go("HOME")}
         >
           <House size={30} />
           <span>หน้าหลัก</span>
         </button>
         <button
-          className={`grid content-center justify-items-center gap-1 text-[11px] font-semibold ${isTaskScreen ? "text-blue-600" : "text-slate-500"}`}
+          className={`grid content-center justify-items-center gap-1 font-semibold ${isTaskScreen ? "text-blue-600" : "text-slate-500"}`}
           onClick={() => go("JOBS")}
         >
           <Box size={30} />
           <span>รับงาน</span>
         </button>
         <button
-          className={`grid content-center justify-items-center gap-1 text-[11px] font-semibold ${isDeliveryScreen ? "text-blue-600" : "text-slate-500"}`}
+          className={`grid content-center justify-items-center gap-1 font-semibold ${isDeliveryScreen ? "text-blue-600" : "text-slate-500"}`}
           onClick={() => go("DELIVERIES")}
         >
           <Truck size={30} />
@@ -87,13 +87,13 @@ export default function DriverLayout({ children, go, onBack, screen }: DriverLay
         <button
           type="button"
           onClick={() => go("ISSUES")}
-          className={`grid content-center justify-items-center gap-1 text-[11px] font-semibold ${isIssueScreen ? "text-blue-600" : "text-slate-500"}`}
+          className={`grid content-center justify-items-center gap-1 font-semibold ${isIssueScreen ? "text-blue-600" : "text-slate-500"}`}
         >
           <TriangleAlert size={30} />
           <span>ปัญหา</span>
         </button>
         <button
-          className={`grid content-center justify-items-center gap-1 text-[11px] font-semibold ${["MENU", "PROFILE", "JOB_HISTORY", "CONTACT"].includes(screen) ? "text-blue-600" : "text-slate-500"}`}
+          className={`grid content-center justify-items-center gap-1 font-semibold ${["MENU", "PROFILE", "JOB_HISTORY", "CONTACT"].includes(screen) ? "text-blue-600" : "text-slate-500"}`}
           type="button"
           onClick={() => go("MENU")}
           aria-label="เมนู"

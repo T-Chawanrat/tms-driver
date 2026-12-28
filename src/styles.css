@@ -41,3 +41,33 @@ textarea {
 button {
   cursor: pointer;
 }
+
+.driver-layout {
+  --content-width: 1024px;
+  --gutter: max(0px, (100% - var(--content-width)) / 2);
+  --nav-height: calc(72px + env(safe-area-inset-bottom));
+  padding-bottom: var(--nav-height);
+}
+
+.driver-content {
+  max-width: var(--content-width);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+.driver-header {
+  --spacing-x: clamp(14px, 3.2vw, 24px);
+  height: calc(58px + env(safe-area-inset-top));
+  padding-top: env(safe-area-inset-top);
+  padding-left: calc(var(--gutter) + var(--spacing-x) + env(safe-area-inset-left));
+  padding-right: calc(var(--gutter) + var(--spacing-x) + env(safe-area-inset-right));
+  font-size: clamp(17px, 3.9vw, 19px);
+}
+
+.driver-nav {
+  height: var(--nav-height);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: calc(var(--gutter) + 4px + env(safe-area-inset-left));
+  padding-right: calc(var(--gutter) + 4px + env(safe-area-inset-right));
+  font-size: clamp(11px, 2.5vw, 13px);
+}

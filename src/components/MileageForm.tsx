@@ -6,7 +6,7 @@ import AxiosInstance from "../services/http";
 import { getCurrentLocation } from "../utils/location";
 import CameraCaptureModal from "./camera/CameraCaptureModal";
 import ConfirmModal from "./ConfirmModal";
-import SearchableSelect from "./SearchableSelect";
+import FullScreenSelect from "./FullScreenSelect";
 
 type Photo = { file: File; url: string; source: "camera" | "upload" };
 type Vehicle = { id: number; license_plate: string | null; license_plate_province: string | null };
@@ -134,7 +134,7 @@ export default function MileageForm({ mode, mileage: currentMileage, loading, lo
         <p className="rounded-2xl bg-blue-50 p-4 text-sm font-semibold text-blue-700">{isOpen ? "เปิดไมล์แล้ว สามารถเข้าไปส่งของหรือปิดไมล์ได้" : "ยังไม่ได้เปิดไมล์ กรุณาเปิดไมล์ก่อน"}</p>
       )}
       <div className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        {mode === "open" ? <SearchableSelect label="ทะเบียนรถ" value={vehicleId} onChange={setVehicleId} options={vehicles.map((vehicle) => ({ value: String(vehicle.id), label: [vehicle.license_plate, vehicle.license_plate_province].filter(Boolean).join(" · ") || `รถ ${vehicle.id}` }))} placeholder={vehiclesLoading ? "กำลังโหลดรายการรถ..." : "เลือกทะเบียนรถ"} disabled={vehiclesLoading || Boolean(vehiclesError)} error={vehiclesError} /> : <div className="grid gap-1.5 text-sm font-bold text-slate-700">ทะเบียนรถ<span className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-base font-medium">{[currentMileage?.license_plate, currentMileage?.license_plate_province].filter(Boolean).join(" · ") || "-"}</span></div>}
+        {mode === "open" ? <FullScreenSelect label="ทะเบียนรถ" value={vehicleId} onChange={setVehicleId} options={vehicles.map((vehicle) => ({ value: String(vehicle.id), label: [vehicle.license_plate, vehicle.license_plate_province].filter(Boolean).join(" · ") || `รถ ${vehicle.id}` }))} placeholder={vehiclesLoading ? "กำลังโหลดรายการรถ..." : "เลือกทะเบียนรถ"} disabled={vehiclesLoading || Boolean(vehiclesError)} error={vehiclesError} /> : <div className="grid gap-1.5 text-sm font-bold text-slate-700">ทะเบียนรถ<span className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-base font-medium">{[currentMileage?.license_plate, currentMileage?.license_plate_province].filter(Boolean).join(" · ") || "-"}</span></div>}
         <label className="grid gap-1.5 text-sm font-bold text-slate-700"><span>เลขไมล์ (กม.)</span>
           <input type="text" inputMode="numeric" pattern="[0-9]*" value={mileage} onChange={(e) => { if (/^\d*$/.test(e.target.value)) setMileage(e.target.value); }} placeholder="กรอกเลขไมล์จำนวนเต็ม" className="h-12 rounded-xl border border-slate-200 px-3 text-base font-medium outline-none focus:border-blue-500" />
         </label>
