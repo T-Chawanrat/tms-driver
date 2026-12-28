@@ -73,8 +73,17 @@ export default function FullScreenSelect({ label, value, options, onChange, plac
       <Dialog
         fullScreen={fullScreen}
         fullWidth
-        maxWidth={fullScreen ? false : "xs"}
-        slotProps={{ paper: { sx: fullScreen ? undefined : { height: "min(620px, 80dvh)", borderRadius: 3 } } }}
+        maxWidth={false}
+        slotProps={{
+          paper: {
+            sx: fullScreen ? undefined : {
+              maxWidth: 520,
+              maxHeight: "min(75dvh, calc(100dvh - 64px))",
+              height: 110 + 44 * Math.min(8, Math.max(2, options.length)),
+              borderRadius: 3,
+            },
+          },
+        }}
         open={open}
         onClose={() => setOpen(false)}
         aria-labelledby={titleId}
@@ -83,12 +92,12 @@ export default function FullScreenSelect({ label, value, options, onChange, plac
         <div ref={panel} className="absolute inset-x-0 top-0 flex h-full flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-slate-900">
           <header className="shrink-0 border-b border-slate-200 px-4 pb-3">
             <div className="flex h-14 items-center gap-1">
-              <button type="button" aria-label="ย้อนกลับ" className="-ml-3 grid size-11 place-items-center" onClick={() => setOpen(false)}>
-                <ArrowLeft size={22} />
+              <button type="button" aria-label={fullScreen ? "ย้อนกลับ" : "ปิด"} className={fullScreen ? "-ml-3 grid size-11 place-items-center" : "order-last -mr-2 ml-auto grid size-9 cursor-pointer place-items-center rounded-full hover:bg-slate-100"} onClick={() => setOpen(false)}>
+                {fullScreen ? <ArrowLeft size={22} /> : <X size={19} />}
               </button>
               <h2 id={titleId} className="text-lg font-bold">เลือก{label}</h2>
             </div>
-            <div className="flex h-12 items-center gap-2 rounded-xl bg-slate-100 px-3 focus-within:ring-2 focus-within:ring-blue-500">
+            <div className={`flex items-center gap-2 rounded-xl bg-slate-100 px-3 focus-within:ring-2 focus-within:ring-blue-500 ${fullScreen ? "h-12" : "h-10"}`}>
               <Search size={19} className="text-slate-500" />
               <input
                 ref={input}
@@ -116,14 +125,14 @@ export default function FullScreenSelect({ label, value, options, onChange, plac
                 key={item.value}
                 type="button"
                 aria-pressed={item.value === value}
-                className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3 text-left active:bg-slate-100 aria-pressed:bg-blue-50 aria-pressed:text-blue-700"
+                className={`flex w-full items-center justify-between gap-3 px-4 text-left active:bg-slate-100 aria-pressed:bg-blue-50 aria-pressed:text-blue-700 ${fullScreen ? "min-h-14 py-3" : "min-h-11 py-2 hover:bg-slate-50"}`}
                 onClick={() => { onChange(item.value); setOpen(false); }}
               >
-                {item.label}
+                <span className={fullScreen ? undefined : "text-[15px]"}>{item.label}</span>
                 {item.value === value && <Check size={20} className="shrink-0" />}
               </button>
             ))}
-            {!results.length && <p role="status" className="py-10 text-center text-sm text-slate-500">ไม่พบ{label}</p>}
+            {!results.length && <p role="status" className="py-6 text-center text-sm text-slate-500">ไม่พบ{label}</p>}
           </div>
         </div>
       </Dialog>
